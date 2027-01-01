@@ -12,6 +12,8 @@
 , gnugrep
 , gnused
 , libx11
+, libxcomposite
+, libxrandr
 , libnotify
 , p7zip
 , util-linux
@@ -58,15 +60,16 @@ stdenv.mkDerivation {
 
   src = lib.fileset.toSource {
     root = ./.;
-    fileset = lib.fileset.unions [ ./fnaf-world ./icon.png ./frame.c ./mouse ];
+    fileset = lib.fileset.unions [ ./fnaf-world ./icon.png ./frame.c ./cover.c ./mouse ];
   };
 
   nativeBuildInputs = [ makeWrapper copyDesktopItems ];
-  buildInputs = [ libx11 ];
+  buildInputs = [ libx11 libxrandr libxcomposite ];
   dontConfigure = true;
   buildPhase = ''
     runHook preBuild
     $CC -O2 -Wall -Wextra -shared -fPIC -o frame.so frame.c -ldl
+    $CC -O2 -Wall -Wextra -o cover cover.c -lX11 -lXrandr -lXcomposite
     runHook postBuild
   '';
 
@@ -91,11 +94,12 @@ stdenv.mkDerivation {
     mkdir -p $out/share/fnaf-world
     tar -xzf ${dxvk} -C $out/share/fnaf-world --strip-components=2 dxvk-2.7.1/x32/d3d9.dll
     install -Dm755 frame.so $out/libexec/fnaf-world/frame.so
+    install -Dm755 cover $out/libexec/fnaf-world/cover
     runHook postInstall
   '';
 
   postFixup = ''
-    wrapProgram $out/bin/fnaf-world ${lib.escapeShellArgs wrapperArgs} --set FNAFWORLD_DXVK $out/share/fnaf-world/d3d9.dll --set FNAFWORLD_FRAME $out/libexec/fnaf-world/frame.so --set FNAFWORLD_HELPER ${helper}
+    wrapProgram $out/bin/fnaf-world ${lib.escapeShellArgs wrapperArgs} --set FNAFWORLD_DXVK $out/share/fnaf-world/d3d9.dll --set FNAFWORLD_FRAME $out/libexec/fnaf-world/frame.so --set FNAFWORLD_COVER $out/libexec/fnaf-world/cover --set FNAFWORLD_HELPER ${helper}
   '';
 
   meta = {

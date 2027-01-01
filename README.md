@@ -85,7 +85,7 @@ There is also `overlays.default`, which adds `pkgs.fnaf-world`.
 
 ```sh
 sudo dpkg --add-architecture i386 && sudo apt update
-sudo apt install wine wine32:i386 7zip xdotool gcc libx11-dev xwayland gcc-mingw-w64-i686 zenity mesa-vulkan-drivers:i386 curl
+sudo apt install wine wine32:i386 7zip xdotool gcc libx11-dev xwayland gcc-mingw-w64-i686 libxrandr-dev libxcomposite-dev zenity mesa-vulkan-drivers:i386 curl
 ```
 
 Then, in the folder with this README:
@@ -99,7 +99,7 @@ Then, in the folder with this README:
 ## Fedora
 
 ```sh
-sudo dnf install wine 7zip xdotool gcc libX11-devel xorg-x11-server-Xwayland mingw32-gcc zenity mesa-vulkan-drivers.i686 curl
+sudo dnf install wine 7zip xdotool gcc libX11-devel xorg-x11-server-Xwayland mingw32-gcc libXrandr-devel libXcomposite-devel zenity mesa-vulkan-drivers.i686 curl
 ```
 
 Then the same three commands as for [Debian](#debian-ubuntu-mint).
@@ -107,7 +107,7 @@ Then the same three commands as for [Debian](#debian-ubuntu-mint).
 ## Arch
 
 ```sh
-sudo pacman -S wine 7zip xdotool gcc libx11 xorg-xwayland mingw-w64-gcc zenity lib32-vulkan-icd-loader curl
+sudo pacman -S wine 7zip xdotool gcc libx11 xorg-xwayland mingw-w64-gcc libxrandr libxcomposite zenity lib32-vulkan-icd-loader curl
 ```
 
 Then the same three commands as for [Debian](#debian-ubuntu-mint).
@@ -168,6 +168,9 @@ elsewhere, `install` downloads it.
 **The small window.** The game itself only knows full screen. For the window, it gets an X server of
 its own (`Xwayland`), which is that window: the game fills its screen as always, and that is just
 the window. `frame.c` gives the window the name and icon of the game, and keeps its size.
+
+**While it starts,** the game shows a small window and white areas before its picture. `cover.c`, a
+small program, keeps the screen black until the picture is there.
 
 **The mouse.** The engine of this game can draw a mouse pointer of its own. Then it holds the real
 mouse in the middle of the screen and moves the pointer by as much as the mouse moves away from

@@ -39,6 +39,8 @@ follow="${FNAFWORLD_HELPER:-$data/helper}" # start.exe and mouse.dll, see the fo
 
 window="" # the size of the small window; empty: full screen
 frame="${FNAFWORLD_FRAME:-$data/frame.so}" # changes the frame of that window, see frame.c
+cover="${FNAFWORLD_COVER:-$data/cover}" # keeps the screen black while the game starts, see cover.c
+
 usage() {
   cat <<'USAGE'
 Usage: fnaf-world [command]
@@ -193,6 +195,9 @@ cmd_install() {
   if [ ! -f "$frame" ] && command -v gcc >/dev/null; then
     gcc -O2 -shared -fPIC -o "$frame" "$here/frame.c" -ldl 2>/dev/null || echo "Note: frame.c could not be compiled, so the small window will not have the game's name." >&2
   fi
+  if [ ! -x "$cover" ] && command -v gcc >/dev/null; then
+    gcc -O2 -o "$cover" "$here/cover.c" -lX11 -lXrandr -lXcomposite 2>/dev/null || echo "Note: cover.c could not be compiled, so the screen flickers while the game starts." >&2
+  fi
   # Over what is there, so that progress saved next to the game stays
   mkdir -p "$game"
   for line in "${files[@]}"; do
@@ -303,6 +308,11 @@ cmd_play() { # alone | online
     full_screen 9>&- &
   fi
   helpers+=($!)
+  # In full screen, the game starts without flickering
+  if [ -n "$window" ] && [ -x "$cover" ]; then
+    "$cover" "$wmclass" - 4 3 ${screen_pid:+alone} >/dev/null 2>&1 9>&- &
+    helpers+=($!)
+  fi
   cd "$game/$(dirname "$program")"
   file="${program##*/}"
   if [ -f "$follow/start.exe" ]; then
@@ -336,7 +346,7 @@ cmd_menu() {
   [ -f "$here/icon.png" ] || die "icon.png should be next to this script"
   mkdir -p "$share/applications" "$share/icons/hicolor/256x256/apps" "$data"
   # A copy, so that the menu entry keeps working when the download is deleted.
-  if [ "$here" != "$(cd "$data" && pwd)" ]; then cp -r "$here/$name" "$here/icon.png" "$here/frame.c" "$here/mouse" "$data/"; fi
+  if [ "$here" != "$(cd "$data" && pwd)" ]; then cp -r "$here/$name" "$here/icon.png" "$here/frame.c" "$here/cover.c" "$here/mouse" "$data/"; fi
   cp "$here/icon.png" "$share/icons/hicolor/256x256/apps/$name.png"
   cat > "$share/applications/$name.desktop" <<ENTRY
 [Desktop Entry]
