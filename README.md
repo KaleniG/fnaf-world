@@ -85,7 +85,7 @@ There is also `overlays.default`, which adds `pkgs.fnaf-world`.
 
 ```sh
 sudo dpkg --add-architecture i386 && sudo apt update
-sudo apt install wine wine32:i386 7zip xdotool gcc-mingw-w64-i686 mesa-vulkan-drivers:i386 curl
+sudo apt install wine wine32:i386 7zip xdotool gcc libx11-dev xwayland gcc-mingw-w64-i686 zenity mesa-vulkan-drivers:i386 curl
 ```
 
 Then, in the folder with this README:
@@ -99,7 +99,7 @@ Then, in the folder with this README:
 ## Fedora
 
 ```sh
-sudo dnf install wine 7zip xdotool mingw32-gcc mesa-vulkan-drivers.i686 curl
+sudo dnf install wine 7zip xdotool gcc libX11-devel xorg-x11-server-Xwayland mingw32-gcc zenity mesa-vulkan-drivers.i686 curl
 ```
 
 Then the same three commands as for [Debian](#debian-ubuntu-mint).
@@ -107,7 +107,7 @@ Then the same three commands as for [Debian](#debian-ubuntu-mint).
 ## Arch
 
 ```sh
-sudo pacman -S wine 7zip xdotool mingw-w64-gcc lib32-vulkan-icd-loader curl
+sudo pacman -S wine 7zip xdotool gcc libx11 xorg-xwayland mingw-w64-gcc zenity lib32-vulkan-icd-loader curl
 ```
 
 Then the same three commands as for [Debian](#debian-ubuntu-mint).
@@ -115,8 +115,8 @@ Then the same three commands as for [Debian](#debian-ubuntu-mint).
 ## Other Linux
 
 Install Wine 10 or newer with support for 32-bit programs, and `7z` (or `bsdtar`) for the archive,
-`xdotool`, `i686-w64-mingw32-gcc`, a 32-bit Vulkan driver. Then use the same three commands as for
-[Debian](#debian-ubuntu-mint).
+`xdotool`, `gcc` with the headers of X11, `Xwayland`, `zenity`, `i686-w64-mingw32-gcc`, a 32-bit
+Vulkan driver. Then use the same three commands as for [Debian](#debian-ubuntu-mint).
 
 ## Windows
 
@@ -131,10 +131,17 @@ Not tested here.
 
 Walk with W, A, S, D, everything else with the mouse. Escape or Alt + F4 leaves the game.
 
+**Full screen or a small window:** the game asks when it starts. To skip the question, right-click
+the game in the app menu, or run `fnaf-world play` or `fnaf-world window`. The game's picture has
+800x480 points, and the window shows it at twice that size; for another size, put it behind, for
+example `fnaf-world window 1200x720`. The window needs a desktop with Wayland.
+
 All commands:
 
 ```
-fnaf-world                  start the game
+fnaf-world                  start the game; asks whether to use full screen or a window
+fnaf-world play             start it in full screen
+fnaf-world window [SIZE]    start it in a window, 1600x960 if you don't say how large
 fnaf-world install [FILE]   set everything up
 fnaf-world menu             add the game to the app menu (not needed on NixOS)
 fnaf-world status           show what is installed where
@@ -157,6 +164,10 @@ of a program says that it can handle 4 GB. The script sets it before the game st
 **DXVK.** With Wine's own Direct3D 9, the lower half of the picture stays black in games made with
 this engine. [DXVK](https://github.com/doitsujin/dxvk) draws it right. The Nix package brings it;
 elsewhere, `install` downloads it.
+
+**The small window.** The game itself only knows full screen. For the window, it gets an X server of
+its own (`Xwayland`), which is that window: the game fills its screen as always, and that is just
+the window. `frame.c` gives the window the name and icon of the game, and keeps its size.
 
 **The mouse.** The engine of this game can draw a mouse pointer of its own. Then it holds the real
 mouse in the middle of the screen and moves the pointer by as much as the mouse moves away from

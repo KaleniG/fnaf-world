@@ -11,10 +11,13 @@
 , findutils
 , gnugrep
 , gnused
+, libx11
 , libnotify
 , p7zip
 , util-linux
 , xdotool
+, xwayland
+, zenity
 , pkgsCross
   # Where the game is kept, e.g. "$HOME/Games/FNaFWorld".
   # null: ~/.local/share/fnaf-world
@@ -42,7 +45,7 @@ let
   wrapperArgs = [
     "--set" "FNAFWORLD_PACKAGED" "1"
     "--prefix" "PATH" ":" (lib.makeBinPath [
-      winePackage coreutils findutils gnugrep gnused libnotify p7zip util-linux xdotool
+      winePackage coreutils findutils gnugrep gnused libnotify p7zip util-linux xdotool xwayland zenity
     ])
   ] ++ lib.optionals (gameFolder != null) [
     # Double quotes, so that $HOME in it works.
@@ -55,22 +58,29 @@ stdenv.mkDerivation {
 
   src = lib.fileset.toSource {
     root = ./.;
-    fileset = lib.fileset.unions [ ./fnaf-world ./icon.png ./mouse ];
+    fileset = lib.fileset.unions [ ./fnaf-world ./icon.png ./frame.c ./mouse ];
   };
 
   nativeBuildInputs = [ makeWrapper copyDesktopItems ];
+  buildInputs = [ libx11 ];
   dontConfigure = true;
-  dontBuild = true;
+  buildPhase = ''
+    runHook preBuild
+    $CC -O2 -Wall -Wextra -shared -fPIC -o frame.so frame.c -ldl
+    runHook postBuild
+  '';
 
   desktopItems = [
     (makeDesktopItem {
       name = "fnaf-world";
       desktopName = "FNaF World";
       comment = "A role-playing game with the mascots of Freddy's";
-      exec = "fnaf-world";
+      exec = "fnaf-world choose";
       icon = "fnaf-world";
       categories = [ "Game" ];
       startupWMClass = "fnaf world.exe";
+      actions.full = { name = "Play in Full Screen"; exec = "fnaf-world play"; };
+      actions.window = { name = "Play in a Small Window"; exec = "fnaf-world window"; };
     })
   ];
 
@@ -80,11 +90,12 @@ stdenv.mkDerivation {
     install -Dm644 icon.png $out/share/icons/hicolor/256x256/apps/fnaf-world.png
     mkdir -p $out/share/fnaf-world
     tar -xzf ${dxvk} -C $out/share/fnaf-world --strip-components=2 dxvk-2.7.1/x32/d3d9.dll
+    install -Dm755 frame.so $out/libexec/fnaf-world/frame.so
     runHook postInstall
   '';
 
   postFixup = ''
-    wrapProgram $out/bin/fnaf-world ${lib.escapeShellArgs wrapperArgs} --set FNAFWORLD_DXVK $out/share/fnaf-world/d3d9.dll --set FNAFWORLD_HELPER ${helper}
+    wrapProgram $out/bin/fnaf-world ${lib.escapeShellArgs wrapperArgs} --set FNAFWORLD_DXVK $out/share/fnaf-world/d3d9.dll --set FNAFWORLD_FRAME $out/libexec/fnaf-world/frame.so --set FNAFWORLD_HELPER ${helper}
   '';
 
   meta = {
